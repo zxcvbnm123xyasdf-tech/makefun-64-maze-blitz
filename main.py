@@ -1,43 +1,63 @@
-# bidirectional BFS maze solver
-import sys,os
+import os
+import sys
+from collections import deque
+
+
+def shortest(rows, r, c):
+    # plain BFS over the flattened grid; first time we pop E is optimal
+    grid = "".join(rows)
+    start = grid.find("S")
+    goal = grid.find("E")
+    if start < 0 or goal < 0:
+        return -1
+    dist = [-1] * (r * c)
+    dist[start] = 0
+    q = deque([start])
+    while q:
+        cur = q.popleft()
+        if cur == goal:
+            return dist[cur]
+        x, y = divmod(cur, c)
+        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= nx < r and 0 <= ny < c:
+                nb = nx * c + ny
+                if dist[nb] < 0 and grid[nb] != "#":
+                    dist[nb] = dist[cur] + 1
+                    q.append(nb)
+    return -1
+
+
 def solve(data):
-    parts=data.split()
-    if not parts:return ''
-    t=int(parts[0]);i=1;out=[]
+    tokens = data.split()
+    if not tokens:
+        return ""
+    t = int(tokens[0])
+    i = 1
+    out = []
     for _ in range(t):
-        if i>=len(parts):break
-        r=int(parts[i]);c=int(parts[i+1]);i+=2
-        rows=parts[i:i+r];i+=r
-        flat=''.join(rows)
-        s=flat.find('S');e=flat.find('E')
-        if s<0 or e<0:out.append('-1');continue
-        wall=bytearray(1 if ch=='#' else 0 for ch in flat)
-        n=r*c
-        da=[-1]*n;db=[-1]*n;da[s]=0;db[e]=0
-        qa=[s];qb=[e];found=-1
-        def expand(q,dist,other):
-            nq=[]
-            for cur in q:
-                d=dist[cur]+1;cc=cur%c
-                for nb in (cur-c if cur>=c else -1,cur+c if cur<n-c else -1,cur-1 if cc else -1,cur+1 if cc<c-1 else -1):
-                    if nb>=0 and dist[nb]<0 and not wall[nb]:
-                        if other[nb]>=0:return None,d+other[nb]
-                        dist[nb]=d;nq.append(nb)
-            return nq,-1
-        while qa and qb and found<0:
-            if len(qa)<=len(qb):qa,found=expand(qa,da,db)
-            else:qb,found=expand(qb,db,da)
-            if qa is None or qb is None:break
-        out.append(str(found))
-    return '\n'.join(out)+'\n'
+        if i + 1 >= len(tokens):
+            break
+        r, c = int(tokens[i]), int(tokens[i + 1])
+        i += 2
+        rows = tokens[i:i + r]
+        i += r
+        out.append(str(shortest(rows, r, c)))
+    return "\n".join(out) + "\n"
+
+
 def main():
-    if os.path.isdir('/input'):
-        files=[f for f in os.listdir('/input') if f.endswith('.in')]
-        if files:
-            os.makedirs('/output',exist_ok=True)
-            for f in files:
-                with open('/input/'+f) as fh:data=fh.read()
-                with open('/output/'+f[:-3]+'.out','w') as fh:fh.write(solve(data))
+    if os.path.isdir("/input"):
+        names = [f for f in os.listdir("/input") if f.endswith(".in")]
+        if names:
+            os.makedirs("/output", exist_ok=True)
+            for name in names:
+                with open("/input/" + name) as fh:
+                    result = solve(fh.read())
+                with open("/output/" + name[:-3] + ".out", "w") as fh:
+                    fh.write(result)
             return
     sys.stdout.write(solve(sys.stdin.read()))
-if __name__=='__main__':main()
+
+
+if __name__ == "__main__":
+    main()
